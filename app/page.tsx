@@ -1,17 +1,28 @@
-import fs from 'fs'
-import path from 'path'
-import matter from 'gray-matter'
 import MarkdownFromRaw from '../components/MarkdownFromRaw'
+import { readDoc } from '../components/content'
 
-export default function HomePage() {
-  const filePath = path.join(process.cwd(), 'content', 'mainpage.mdx')
-  const file = fs.readFileSync(filePath, 'utf8')
-  const { content, data } = matter(file)
+// Number the publications from the newest (highest) down, as in a CV.
+function numberPubs(html: string) {
+  return html.replace(/<div class="pubs">[\s\S]*?<\/div>/, block => {
+    const n = (block.match(/<li>/g) || []).length
+    let k = n
+    return block.replace(/<li>/g, () => `<li data-n="${k--}">`)
+  })
+}
 
+export default async function HomePage() {
+  const about = readDoc('mainpage.mdx')
+  const research = readDoc('research.mdx')
   return (
     <>
-      <h1 className="text-3xl font-bold mb-6">{data.title ?? 'Home'}</h1>
-      <MarkdownFromRaw markdown={content} />
+      <section id="about">
+        <h2>{about.data.title || 'About'}</h2>
+        <MarkdownFromRaw markdown={about.content} className="" />
+      </section>
+      <section id="research">
+        <h2>{research.data.title || 'Research'}</h2>
+        <MarkdownFromRaw markdown={research.content} className="" transform={numberPubs} />
+      </section>
     </>
   )
 }

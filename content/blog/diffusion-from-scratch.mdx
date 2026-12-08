@@ -1,0 +1,101 @@
+---
+title: Ornstein-Uhlenbeck and Score-Based Generative Model
+date: 2026-12-08
+---
+
+No matter what initial data is given, the Ornstein-Uhlenbeck process (or forward process) converges to Gaussian distribution. It means that using time reversal, from Gaussian, we can generate the given data. This is a rough idea of generative model. 
+
+In order to run time reversal process, we need to understand its score, which has no closed form. This is where neural network comes in to play. I built a small neural network from scratch to learn the score of the reverse PDE process and implemented the well-known score-based generative model. 
+
+
+## The forward process
+
+The forward process is a variance-preserving SDE:
+
+$$dx = -\tfrac{1}{2}\beta(t)\,x\,dt + \sqrt{\beta(t)}\,dW, \qquad t \in [0,1]$$
+
+which has a closed-form marginal, $x_t \mid x_0 \sim \mathcal{N}\!\big(\sqrt{\bar\alpha_t}\,x_0,\ (1-\bar\alpha_t)I\big)$ with $\bar\alpha_t = \exp(-\int_0^t \beta(s)\,ds)$. 
+I used two different noise schedules $\beta(t)$: a polynomial schedule of degree $k$ for $k\ge 1$ (for example, if $k=1$, then it is linear) and a tangent schedule ($k=0$ in the code below) that blows up as $t\to 1$, forcing $\bar\alpha_t \to 0$.
+
+```python
+def beta_int(self, t):
+    if self.k > 0:
+        return self.beta_min * t + (self.beta_max - self.beta_min) / (self.k + 1) * t**(self.k + 1)
+    u = (np.pi / 2) * (t + self.a) / (1 + self.a)
+    return -2.0 * np.log(np.cos(u))
+```
+
+<br />
+<p align="center">
+  <img src="/images/blog/diffusion-from-scratch-1.png" alt="Two moons dataset being progressively diffused into noise under different schedules" style="max-width:100%" />
+</p>
+<p align="center" style="font-size:0.875rem;color:#888">The two-moons dataset dissolving into noise as $t \to 1$, under a few different schedules.</p>
+
+## Learning the score
+
+The time reversed process is the solution to 
+
+$$dy = (-\tfrac{1}{2}\beta(t)\,y -\beta(t)s(x,t))\,dt + \sqrt{\beta(t)}\,d\overline{W}, \qquad t \in [0,1],$$
+
+where $s(x,t) = \nabla_x \log p_t(x)$ is called the score. 
+You can't evaluate $p_t$ directly because it's a mixture over the whole training set.
+However, we know that the conditional density $p_t(x\mid x_0)$ is Gaussian, so its score has a closed form. Writing $x_t = \sqrt{\bar\alpha_t}\,x_0 + \sigma_t \varepsilon$ with $\varepsilon \sim \mathcal{N}(0,I)$ and $\sigma_t = \sqrt{1-\bar\alpha_t}$, the conditional score is just $-\varepsilon/\sigma_t$.
+Denoising score matching (Vincent, 2011) says that regressing onto this conditional target,
+
+$$\mathcal{L}(\theta) = \mathbb{E}\big[\|\sigma_t\, s_\theta(x_t, t) + \varepsilon\|^2\big],$$
+
+has the same gradient as matching the true marginal score.
+This is the place where we employ a neural network.
+By learning $s_\theta(x,t) \approx \nabla_x \log p_t(x)$, we recover the original data from Gaussian noise.
+
+<br />
+<p align="center">
+  <img src="/images/blog/diffusion-from-scratch-3.png" alt="Reverse sampling snapshots from t=0.99 down to t=0 for the linear and tangent schedules, both converging to the two-moons shape" style="max-width:100%" />
+</p>
+<p align="center" style="font-size:0.875rem;color:#888">Reverse sampling, same 1000 starting points, linear schedule (top) vs. tangent schedule (bottom): both end up at the two moons.</p>
+
+Our network has two hidden layers, taking $(x, t)$ as input, with ReLU or SiLU activation functions. Without an activation function, the network collapses to a single linear map, regardless of hidden dimension. Activation functions fold the input space along hyperplanes, which is what lets the network capture the nonlinear structure of the data. For optimizers we use SGD and Adam.
+
+## A bug that led to wrong conclusion
+
+Early on, a sweep across activation (ReLU vs. SiLU) × optimizer (SGD vs. Adam) seemed to show that SiLU produced good two-moons samples, while ReLU failed to do that.
+
+It turned out that I was wrong. The model loader built a fresh network to load saved weights into, and the network's constructor had a default activation SiLU. Every "ReLU" model in that sweep had been trained correctly, saved correctly, and then reconstructed at sampling time with the wrong nonlinearity silently swapped in. The samples weren't bad because ReLU underperforms. They were bad because the loaded network simply wasn't the network that had been trained.
+
+```python
+class Network:
+    def __init__(self, x_dim, hidden_dim, activation_cls):  # no default, on purpose
+        ...
+
+    @classmethod
+    def from_file(cls, filename):
+        cfg = read_config(filename)          # pulled from the saved .npz
+        model = cls(cfg["x_dim"], cfg["hidden_dim"], getattr(layers, cfg["activation"]))
+        model.load(filename)
+        return model
+```
+
+Once every saved model loaded as the thing it actually was, ReLU and SiLU came out essentially tied (sliced $W_2 \approx 0.037$ vs. $0.040$ under Adam).
+
+<br />
+<p align="center">
+  <img src="/images/blog/diffusion-from-scratch-2.png" alt="Correctly-loaded ReLU and SiLU samples side by side, nearly indistinguishable, versus the old buggy run" style="max-width:100%" />
+</p>
+<p align="center" style="font-size:0.875rem;color:#888">Same weights, loaded correctly: ReLU and SiLU land in the same place.</p>
+
+## Which schedule is actually better?
+
+With the loader fixed, I went back to comparing the two noise schedules properly, using two different measures, Wasserstein-2 distance and mean-squared error at several noise levels.
+
+By $W_2$, the schedules are close (within about 2%) tangent marginally ahead, consistently under both SGD and Adam. By score MSE, it isn't close at all. The linear schedule's learned score is more accurate than tangent's by one to two orders of magnitude (roughly 6-17$\times$ at the extremes, 56-61$\times$ in the middle of the noise range), and that gap is nearly identical whether the optimizer is SGD or Adam. 
+
+<br />
+<p align="center">
+  <img src="/images/blog/diffusion-from-scratch-4.png" alt="Score MSE versus t on a log scale for all four models, and a bar chart of Wasserstein-2 distance for all four models" style="max-width:100%" />
+</p>
+<p align="center" style="font-size:0.875rem;color:#888">Left: score MSE vs. t, linear (solid) consistently beats tangent (dashed) by 1-2 orders of magnitude, regardless of optimizer. Right: W2 distance, all four models land within about 2% of each other.</p>
+
+So "which schedule is better" depends entirely on what you measure. If the question is whether the final samples look right, the two schedules are close enough that it barely matters. If the question is whether the network has actually learned the right vector field, linear wins clearly. 
+
+The full implementation is on GitHub: [daesungk/score-sde-diffusion](https://github.com/daesungk/score-sde-diffusion).
+

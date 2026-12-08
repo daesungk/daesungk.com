@@ -1,56 +1,56 @@
-import fs from 'fs'
-import path from 'path'
-import matter from 'gray-matter'
 import Link from 'next/link'
+import { courses, lectureNotes } from '../../components/content'
 
-interface Course {
-  slug: string
-  title: string
-  semester: string
-  institution: string
-}
-
-// Optional: convert "Spring 2024" → Date-like string for proper sorting
-function semesterToSortable(s: string): string {
-  const [term, year] = s.split(' ')
-  const termValue = { Spring: '01', Summer: '05', Fall: '09', Winter: '12' }[term] || '00'
-  return `${year}-${termValue}`
-}
+export const metadata = { title: 'Teaching' }
 
 export default function TeachingPage() {
-  const dir = path.join(process.cwd(), 'content/teaching')
-  const files = fs.readdirSync(dir).filter(f => f.endsWith('.mdx'))
-
-  const courses: Course[] = files.map((filename) => {
-    const file = fs.readFileSync(path.join(dir, filename), 'utf8')
-    const { data } = matter(file)
-    return {
-      slug: filename.replace(/\.mdx$/, ''),
-      title: data.title || filename,
-      semester: data.semester || '',
-      institution: data.institution || '',
-    }
-  }).sort((a, b) => 
-    semesterToSortable(b.semester).localeCompare(semesterToSortable(a.semester))
-  )
-
+  const notes = lectureNotes()
+  const list = courses()
   return (
-    <div className="max-w-5xl mx-auto px-0 py-10">
-      <h1 className="text-3xl font-bold mb-6">Teaching</h1>
-      <div className="grid grid-cols-1 md:grid-cols-1 gap-6">
-        {courses.map(course => (
-          <Link
-            key={course.slug}
-            href={`/teaching/${course.slug}`}
-            className="block border border-gray-200 rounded-2xl p-4 shadow-sm hover:shadow-md transition bg-white dark:bg-gray-800"
-          >
-            <p className="text-sm text-gray-500">{course.semester}</p>
-            <h2 className="text-xl font-semibold mb-1">{course.title}</h2>
-            <p className="text-sm text-gray-500">{course.institution}</p>
-          </Link>
-        ))}
-      </div>
-    </div>
+    <>
+      <h1 className="pg">Teaching</h1>
+
+      <section id="notes">
+        <h2>Lecture notes</h2>
+        <table className="sched">
+          <thead><tr><th>Notes</th><th style={{ textAlign: 'right' }}>Materials</th></tr></thead>
+          <tbody>
+            {notes.map(n => (
+              <tr key={n.title}>
+                <td>
+                  {n.notes ? <a className="wk-title" href={n.notes}>{n.title}</a> : <span>{n.title}</span>}
+                  <div className="wk-topics">{n.summary}</div>
+                </td>
+                <td className="wk-m">
+                  {n.notes ? <a href={n.notes}>Notes</a> : null}
+                  {n.pdf ? <a href={n.pdf}>PDF</a> : null}
+                  {!n.notes && !n.pdf ? <span className="soon">coming soon</span> : null}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+
+      <section id="courses">
+        <h2>Courses taught</h2>
+        <table className="sched">
+          <thead><tr><th>Term</th><th>Course</th><th className="inst">Where</th></tr></thead>
+          <tbody>
+            {list.map(c => (
+              <tr key={c.slug}>
+                <td className="term">{c.semester}</td>
+                <td>
+                  <Link className="wk-title" href={`/teaching/${c.slug}`}>
+                    {c.code ? <span className="code">{c.code}</span> : null}{c.name}
+                  </Link>
+                </td>
+                <td className="inst">{c.institution}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+    </>
   )
 }
-

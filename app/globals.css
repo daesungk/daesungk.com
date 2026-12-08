@@ -1,89 +1,156 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Merriweather:wght@400;700&display=swap');
-@import 'katex/dist/katex.min.css';
+/* daesungk.com — same design as the lecture notes (coursekit "quiet" theme):
+   Libertinus Serif and Math, oxblood accent, warm paper, small-caps labels. */
 
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@font-face{font-family:'Libertinus Serif';src:url(/fonts/LibertinusSerif-400.woff2) format('woff2');font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:'Libertinus Serif';src:url(/fonts/LibertinusSerif-400i.woff2) format('woff2');font-weight:400;font-style:italic;font-display:swap}
+@font-face{font-family:'Libertinus Serif';src:url(/fonts/LibertinusSerif-600.woff2) format('woff2');font-weight:600;font-style:normal;font-display:swap}
+@font-face{font-family:'Libertinus Serif';src:url(/fonts/LibertinusSerif-600i.woff2) format('woff2');font-weight:600;font-style:italic;font-display:swap}
+@font-face{font-family:'Libertinus Serif';src:url(/fonts/LibertinusSerif-700.woff2) format('woff2');font-weight:700;font-style:normal;font-display:swap}
+@font-face{font-family:'Libertinus Math';src:url(/fonts/LibertinusMath-400.woff2) format('woff2');font-weight:400;font-style:normal;font-display:swap}
 
-/* External assets */
-
-/* Base styles */
-body {
-  font-family: 'Inter', sans-serif;
-  @apply bg-gradient-to-br from-white via-gray-50 to-gray-100 text-gray-800 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900 dark:text-gray-200;
+:root{
+  --bg:#FBF9F4;--card:#FFFDF9;--ink:#211D18;--slate:#6E675E;--line:#E6E0D5;
+  --accent:#7A1F1F;--accent-bg:#F7EDEB;--ex:#4F6B3A;--def:#3E5C76;--rem:#9A6B1F;
+}
+[data-theme=dark]{
+  --bg:#15120F;--card:#1D1915;--ink:#ECE5DA;--slate:#A39A8E;--line:#302A23;
+  --accent:#E0907F;--accent-bg:#2A1A17;--ex:#A9C08F;--def:#93AFC7;--rem:#E0B868;
 }
 
-/* Headings with serif font */
-h1, h2, h3 {
-  font-family: 'Merriweather', serif;
-  @apply text-gray-900 dark:text-gray-100;
-}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;scroll-padding-top:4.5rem}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font:400 1.0625rem/1.62 'Libertinus Serif',Georgia,serif;font-variant-numeric:oldstyle-nums;
+  text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased;transition:background .2s,color .2s}
+math{font-family:'Libertinus Math',math;font-size:1.02em}
+a{color:inherit}
+p{margin:0 0 1em}
 
-/* Links */
-a {
-  @apply text-blue-600  hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 transition;
-}
+/* top bar */
+.appbar{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(10px)}
+.appbar-in{display:flex;align-items:center;gap:1rem;padding:.65rem 1.75rem .65rem 1.25rem}
+.brand{color:var(--slate);text-decoration:none;font-size:.78rem;letter-spacing:.18em;text-transform:uppercase}
+.brand:hover{color:var(--accent)}
+.spacer{flex:1}
+.topnav{display:flex;gap:1.1rem;flex-wrap:wrap}
+.topnav a{font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;color:var(--slate);text-decoration:none}
+.topnav a:hover,.topnav a.on{color:var(--accent)}
+.themebtn{background:none;border:0;padding:.35rem;margin-left:.3rem;cursor:pointer;color:var(--slate);display:grid;place-items:center;border-radius:4px;flex:none}
+.themebtn:hover{color:var(--accent)}
+.themebtn:focus-visible{outline:1px solid var(--accent);outline-offset:2px}
+.themebtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.themebtn .i-sun,[data-theme=dark] .themebtn .i-moon{display:none}
+[data-theme=dark] .themebtn .i-sun{display:block}
+.progress{height:2px}
+.progress i{display:block;height:100%;width:0;background:var(--accent);transition:width .1s}
 
-/* Card base style */
-.card {
-  @apply bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl p-6 shadow-sm hover:shadow-md transition duration-200 ease-in-out;
-}
+/* page column */
+.hub{max-width:54rem;margin:0 auto;padding:1rem 1.5rem 5rem}
+.hub h2{font-weight:400;font-size:1.6rem;line-height:1.2;margin:2.4rem 0 .8rem}
+.hub section:first-child h2{margin-top:2.2rem}
+.hub p{max-width:44rem}
+.hub a{text-decoration:none;border-bottom:1px solid color-mix(in srgb,var(--accent) 40%,transparent)}
+.hub a:hover{color:var(--accent)}
+h1.pg{font-weight:400;font-size:2.6rem;line-height:1.1;margin:2.6rem 0 0;padding-bottom:1.1rem;border-bottom:1px solid var(--line)}
+.hub-foot{margin-top:3rem;color:var(--slate);font-size:.85rem}
+.label{font-size:.7rem;letter-spacing:.16em;text-transform:uppercase;color:var(--slate)}
 
-/* Prose adjustments for MDX content */
-.prose {
-  @apply max-w-none leading-relaxed;
-}
+/* home: contact line */
+.contact{margin-top:1.2rem;font-variant-numeric:lining-nums}
+.contact .label{margin-right:.7em}
+.contact .sep{color:var(--slate);margin:0 .6em}
 
-code {
-  @apply bg-gray-100 dark:bg-gray-800 px-1 py-0.5 rounded text-sm;
-}
+/* home: publications (research.mdx renders an ordered list inside .pubs) */
+.pubs ol{list-style:none;margin:0;padding:0}
+.pubs ol>li{position:relative;padding:.7rem 0 .7rem 3rem;border-bottom:1px solid var(--line);line-height:1.5}
+.pubs ol>li::before{content:attr(data-n);position:absolute;left:0;top:.7rem;color:var(--accent);font-size:1.05rem;font-variant-numeric:lining-nums}
+.pubs ol>li>p{margin:0}
+.pubs ol>li>strong:first-child,.pubs ol>li>p>strong:first-child{font-weight:400;display:block}
+.pubs .meta strong{font-weight:600}
+.pubs .meta{display:block;font-size:.92rem;color:var(--slate)}
+.pubs .meta em{color:var(--ink)}
+.pubs .links a,.hub .pubs .links a{font-size:.68rem;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);border:0;margin-left:.7rem}
+.pubs .links a:hover{text-decoration:underline;text-underline-offset:4px}
+details.talks{margin-top:1.2rem}
+details.talks>summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:.5rem;color:var(--accent);font-size:.72rem;letter-spacing:.16em;text-transform:uppercase}
+details.talks>summary::-webkit-details-marker{display:none}
+details.talks>summary::before{content:'';width:.36em;height:.36em;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(-45deg);transition:transform .2s}
+details.talks[open]>summary::before{transform:rotate(45deg) translate(-2px,-2px)}
+details.talks .when-open,details.talks[open] .when-closed{display:none}
+details.talks[open] .when-open{display:inline}
+details.talks .body{border-left:1px solid var(--line);padding:.3rem 0 .1rem 1rem;margin-top:.5rem}
+details.talks ul{list-style:none;padding:0;margin:0}
+details.talks li{padding:.25rem 0;font-size:.95rem;line-height:1.45}
+details.talks li p{margin:0}
+details.talks em{color:var(--slate);font-variant-numeric:lining-nums}
 
-pre {
-  @apply p-4 overflow-x-auto rounded-lg bg-gray-900 text-gray-100 text-sm;
-}
+/* tables in the lecture-notes style */
+.sched{width:100%;border-collapse:collapse;font-variant-numeric:lining-nums}
+.sched th{text-align:left;font-weight:400;font-size:.68rem;letter-spacing:.18em;text-transform:uppercase;color:var(--slate);padding:.5rem .6rem;border-bottom:1px solid var(--ink)}
+.sched td{padding:.75rem .6rem;border-bottom:1px solid var(--line);vertical-align:top}
+.hub a.wk-title{color:var(--ink);border-bottom:1px solid color-mix(in srgb,var(--accent) 45%,transparent)}
+.hub a.wk-title:hover{color:var(--accent)}
+.wk-topics{font-size:.9rem;color:var(--slate);margin-top:.15rem;line-height:1.45}
+.wk-m{width:11rem;text-align:right;white-space:nowrap}
+.hub .wk-m a{font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);border:0;margin-left:.9rem}
+.hub .wk-m a:hover{text-decoration:underline;text-underline-offset:4px}
+.soon{font-size:.85rem;font-style:italic;color:var(--slate)}
+.term{width:9rem;color:var(--slate);font-style:italic;white-space:nowrap}
+.inst{width:6rem;text-align:right;font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;color:var(--slate)}
+.sched th.inst{text-align:right}
+.code{white-space:nowrap;color:var(--slate);margin-right:.4em}
 
-table {
-  @apply w-full table-auto border-collapse border border-gray-300 dark:border-gray-700;
-}
+/* blog list */
+.posts{list-style:none;padding:0;margin:0}
+.posts li{padding:.75rem 0;border-bottom:1px solid var(--line)}
+.posts .date{float:right;color:var(--slate);font-style:italic;font-size:.95rem;font-variant-numeric:lining-nums;margin-left:1rem}
+.hub .posts a{color:var(--ink)}
+.posts .ex{display:block;font-size:.92rem;color:var(--slate);margin-top:.15rem;line-height:1.45}
 
-th, td {
-  @apply border border-gray-300 dark:border-gray-700 px-4 py-2 text-left;
-}
+/* a post or a course page */
+.post h1.pg{border-bottom:0;padding-bottom:0;margin-top:.6rem}
+.post-back{margin:2.2rem 0 0}
+.hub .post-back a{border:0;font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}
+.post-date{margin:.5rem 0 0;padding-bottom:1.1rem;border-bottom:1px solid var(--line);color:var(--slate);font-style:italic;font-variant-numeric:lining-nums}
+.md{max-width:44rem;margin-top:1.8rem}
+.md h2{font-size:1.5rem;margin:2.4rem 0 .7rem}
+.md h3{font-weight:400;font-style:italic;font-size:1.2rem;margin:1.8rem 0 .5rem}
+.md strong{font-weight:600}
+.md ol,.md ul{padding-left:1.4em;margin:0 0 1em}
+.md li{margin:.2em 0}
+.md ul{list-style:none;padding-left:1.2em}
+.md ul>li::before{content:'–';color:var(--accent);display:inline-block;width:1.2em;margin-left:-1.2em}
+.md blockquote{margin:1.4em 0 1.4em -1.15rem;padding:0 0 0 1.1rem;border-left:1px solid var(--accent)}
+.md blockquote p{font-style:italic}
+.md blockquote strong{font-style:normal;font-weight:400;text-transform:uppercase;letter-spacing:.07em;font-size:.8em}
+.md img{display:block;max-width:100%;height:auto;margin:1.4em auto;border-radius:2px}
+[data-theme=dark] .md img{filter:brightness(.88)}
+.md table{border-collapse:collapse;margin:1.2em 0;font-size:.95em;font-variant-numeric:lining-nums;border-top:1.5px solid var(--ink);border-bottom:1.5px solid var(--ink)}
+.md th,.md td{padding:.3em .9em;text-align:left;vertical-align:top}
+.md thead th{font-weight:400;border-bottom:1px solid var(--line)}
+.md .katex-display{display:block;overflow-x:auto;overflow-y:hidden;margin:.7em 0;text-align:center}
+.md .katex-display math{display:block math}
+.md code{font:.86em/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--accent-bg);padding:.05em .3em;border-radius:2px}
+.md pre{background:var(--card);border:1px solid var(--line);border-left:2px solid var(--accent);padding:.9rem 1.1rem;overflow-x:auto;margin:1.2em 0;white-space:pre}
+.md pre code{background:none;padding:0;font-size:.8em;line-height:1.55;color:var(--ink);display:block}
+.md pre .code-line{display:block}
+.token.keyword,.token.builtin,.token.boolean{color:var(--accent)}
+.token.string{color:var(--ex)}
+.token.number{color:var(--def)}
+.token.comment{color:var(--slate);font-style:italic}
+.token.function,.token.class-name{color:var(--ink);font-weight:600}
+.token.operator,.token.punctuation{color:var(--slate)}
+.token.decorator{color:var(--rem)}
 
-thead {
-  @apply bg-gray-100 dark:bg-gray-800;
+/* phones */
+@media (max-width:700px){
+  .appbar-in{padding:.6rem .9rem;gap:.6rem}
+  .appbar .brand{display:none}
+  .topnav{gap:.9rem}.topnav a{letter-spacing:.08em}
+  h1.pg{font-size:2.1rem}
+  .term{white-space:normal;width:6rem}
+  .inst{display:none}
+  .wk-m{white-space:normal;width:auto}.hub .wk-m a{display:block;margin:0 0 .3rem}
+  .posts .date{float:none;display:block;margin:0}
 }
-
-h1 {
-  @apply text-4xl font-bold;
-}
-
-h2 {
-  @apply text-3xl font-semibold;
-}
-
-h3 {
-  @apply text-2xl font-semibold;
-}
-
-
-/* Remove quotation marks from blockquotes */
-blockquote {
-  quotes: none;
-}
-
-blockquote::before,
-blockquote::after {
-  content: none;
-}
-
-/* Optional: Style the blockquote nicely */
-.prose blockquote {
-  @apply border-l-4 border-blue-500 pl-4 italic text-gray-700 dark:text-gray-300;
-  quotes: none;
-}
-
-.prose blockquote::before,
-.prose blockquote::after {
-  content: none;
-}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;scroll-behavior:auto!important}}
