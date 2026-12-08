@@ -8,7 +8,7 @@ export default function TeachingPage() {
   const list = courses()
   return (
     <>
-      <h1 className="pg">Teaching</h1>
+      <h2 className="pg">Teaching</h2>
 
       <section id="notes">
         <h2>Lecture notes</h2>

@@ -6,7 +6,7 @@ export const metadata = { title: 'Blog' }
 export default function BlogIndex() {
   return (
     <>
-      <h1 className="pg">Blog</h1>
+      <h2 className="pg">Blog</h2>
       <ul className="posts">
         {posts().map(p => (
           <li key={p.slug}>
